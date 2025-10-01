@@ -3,26 +3,22 @@ require_once "../connect_db.php";
 
 session_start();
 
-$previous_url = $_SERVER['HTTP_REFERER'];
-
 if (!isset($_SESSION['admin']))
   header("location:login.php");
 
-$connect = connect_db_POD();
+$db = new Database();
 
 if (!empty($_POST)) {
-  $fields = implode(", ", array_map(fn ($key) => "`{$key}` = :{$key}", array_keys($_POST)));
-  $sql = "UPDATE `quan_tri_vien` SET $fields WHERE `ten_dang_nhap` = :ten_dang_nhap";
-  $stm = $connect->prepare($sql);
+  $sql = "UPDATE `quan_tri_vien` SET `ho_ten` = :ho_ten, `email` = :email WHERE `ten_dang_nhap` = :ten_dang_nhap";
   $params = array_merge($_POST, ['ten_dang_nhap' => $_SESSION['admin']]);
-  $_SESSION['toast'] = ($stm->execute($params)) ? "Update thông tin admin thành công!" : "Đã có lỗi khi update thông tin admin!";
+
+  $_SESSION['toast'] = ($db->query($sql, $params))
+    ? "Update thông tin admin thành công!"
+    : "Đã có lỗi khi update thông tin admin!";
 }
 
 $sql = "SELECT * FROM `quan_tri_vien` WHERE `ten_dang_nhap` = ?";
-$stm = $connect->prepare($sql);
-$stm->execute([$_SESSION['admin']]);
-
-$result = $stm->fetch(PDO::FETCH_ASSOC);
+$admin = $db->getOne($sql, [$_SESSION['admin']]);
 ?>
 
 <!DOCTYPE html>
@@ -34,66 +30,78 @@ $result = $stm->fetch(PDO::FETCH_ASSOC);
     name="viewport"
     content="width=device-width, initial-scale=1.0"
   >
-  <title>Update admin</title>
-  <link
-    rel="stylesheet"
-    href="../css/style.css"
-  >
+  <title>Update Admin</title>
+  <style>
+    .item {
+      width: 80%;
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .error {
+      color: red;
+      font-weight: bold;
+      margin: 0px 0px 20px 0px;
+    }
+  </style>
 </head>
 
 <body>
   <?php require_once "sidenav.php"; ?>
-  <div class="main">
-    <form
-      method="POST"
-    >
-      <h1>Sửa thông tin quản trị viên</h1>
+  <div style="display: flex;
+            align-items: center;
+            justify-content: center;">
+    <form method="POST">
+      <h1 style="text-align: center;">Sửa thông tin quản trị viên</h1>
 
-      <p class="">
-        <?php
-        if (isset($_SESSION['toast'])) {
-          echo $_SESSION['toast'];
-          unset($_SESSION['toast']);
-        }
-        ?>
-      </p>
+      <div style="display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;">
+        <p class="error">
+          <?php
+          if (isset($_SESSION['toast'])) {
+            echo $_SESSION['toast'];
+            unset($_SESSION['toast']);
+          }
+          ?>
+        </p>
 
-      <div class="block">
-        <label for="ten_dang_nhap">Tên đăng nhập:</label>
-        <input
-          type="text"
-          name="ten_dang_nhap"
-          value="<?php echo $result['ten_dang_nhap'] ?>"
-        >
-      </div>
-      <div class="block">
-        <label for="ho_ten">Họ và tên:</label>
-        <input
-          type="text"
-          name="ho_ten"
-          value="<?php echo $result['ho_ten'] ?>"
-        >
-      </div>
-      <div class="block">
-        <label for="">Email:</label>
-        <input
-          type="text"
-          name="email"
-          value="<?php echo $result['email'] ?>"
-        >
-      </div>
-      <div
-        class="block"
-        style="float: right;"
-      >
-        <a
-          href="<?php echo $previous_url ?>"
-          name="btnBack"
-        >Quay về</a>
-        <input
-          type="submit"
-          value="Sửa"
-        >
+        <div class="item">
+          <label
+            for="ten_dang_nhap"
+            style="text-align: left;"
+          >Tên đăng nhập:</label>
+          <input
+            type="text"
+            name="ten_dang_nhap"
+            disabled
+            value="<?php echo $admin['ten_dang_nhap'] ?>"
+          >
+        </div>
+
+        <div class="item">
+          <label for="ho_ten">Họ và tên:</label>
+          <input
+            type="text"
+            name="ho_ten"
+            value="<?php echo $admin['ho_ten'] ?>"
+          >
+        </div>
+
+        <div class="item">
+          <label for="email">Email:</label>
+          <input
+            type="text"
+            name="email"
+            value="<?php echo $admin['email'] ?>"
+          >
+        </div>
+
+        <div style="display: flex; justify-content: space-between; width: 50%;">
+          <a href="<?php echo INDEX_URL."/admin" ?>">Quay về</a>
+          <button type="submit">Sửa</button>
+        </div>
       </div>
     </form>
   </div>

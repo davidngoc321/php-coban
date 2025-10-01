@@ -6,26 +6,30 @@ session_start();
 if (!isset($_SESSION['admin']))
   header("location:login.php");
 
-$connect = connect_db_POD();
+$db = new Database();
 
 function getData() {
-  global $connect;
+  global $db;
   $sql = "SELECT * FROM `quan_tri_vien` WHERE `ten_dang_nhap` = ?";
-  $stm = $connect->prepare($sql);
-  $stm->execute([$_SESSION['admin']]);
-
-  return $stm->fetch(PDO::FETCH_ASSOC);
+  return $db->getOne($sql, [$_SESSION['admin']]);
 }
 
 if (!empty($_POST)) {
   $result = getData();
-  if ($result && $result['mat_khau'] == md5($_POST['passwordcu']) && $_POST['passwordmoixn'] == $_POST['passwordmoi']) {
-    $data = ['mat_khau' => md5($_POST['passwordmoi']), 'ten_dang_nhap' => $_POST['ten_dang_nhap']];
-    $fields = implode(", ", array_map(fn ($key) => "`{$key}` = :{$key}", array_keys($data)));
 
-    $sql = "UPDATE `quan_tri_vien` SET $fields WHERE `ten_dang_nhap` = :ten_dang_nhap";
-    $stm = $connect->prepare($sql);
-    $_SESSION['toast'] = ($stm->execute($data)) ? "Đổi mật khẩu admin thành công!" : "Đã có lỗi khi đổi mật khẩu admin!";
+  if (
+    $result
+    && password_verify($_POST['passwordcu'], $result['mat_khau'])
+    && $_POST['passwordmoixn'] == $_POST['passwordmoi']
+  ) {
+    $data = [
+      'mat_khau' => password_hash($_POST['passwordmoi'], PASSWORD_DEFAULT),
+      'ten_dang_nhap' => $_POST['ten_dang_nhap']
+    ];
+    $sql = "UPDATE `quan_tri_vien` SET `mat_khau` = :mat_khau WHERE `ten_dang_nhap` = :ten_dang_nhap";
+    $_SESSION['toast'] = ($db->query($sql, $data))
+      ? "Đổi mật khẩu admin thành công!"
+      : "Đã có lỗi khi đổi mật khẩu admin!";
   } else
     $_SESSION['toast'] = "Sai thông tin mật khẩu!";
 }
@@ -43,102 +47,78 @@ $result = getData();
     content="width=device-width, initial-scale=1.0"
   >
   <title>Đổi mật khẩu admin</title>
-  <link
-    rel="stylesheet"
-    href="../css/style.css"
-  >
   <style>
-    input[name="ten_dang_nhap"] {
-      background-color: lemonchiffon;
-      pointer-events: none;
+    .item {
+      width: 80%;
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 10px;
     }
-
-    form {
-      max-width: 300px;
-      border: 2px solid dodgerblue;
-      padding: 10px;
-      align-items: center;
-      margin: auto;
-      text-align: left;
-    }
-
-    input {
-      -webkit-appearance: none;
-      -moz-appearance: none;
-      appearance: none;
-      border: 1px solid #ccc;
-      border-radius: .1875rem;
-      box-sizing: border-box;
-      display: block;
-      font-size: .875rem;
-      margin-bottom: 1rem;
-      padding: .275rem;
-      width: 100%;
-    }
-
-    input[type="password"] {
-      margin-bottom: .5rem;
-    }
-
-    input[type="submit"] {
-      background-color: #015294;
-      border: none;
-      color: #fff;
-      font-size: 1rem;
-      padding: .5rem 1rem;
-    }
-
-    label {
-      color: #666;
-      font-size: .875rem;
-      font-weight: normal;
-    }
-
     .error {
       color: red;
       font-weight: bold;
+      margin: 0px 0px 20px 0px;
     }
   </style>
 </head>
 
 <body>
   <?php require_once "sidenav.php"; ?>
-  <div class="main">
+  <div style="display: flex;
+            align-items: center;
+            justify-content: center;">
     <form method="post">
-      <h2>Đổi mật khẩu quản trị viên</h2>
-      <p class="">
-        <?php
-        if (isset($_SESSION['toast'])) {
-          echo $_SESSION['toast'];
-          unset($_SESSION['toast']);
-        }
-        ?>
-      </p>
-      <label>Tên đăng nhập</label>
-      <input
-        type="text"
-        name="ten_dang_nhap"
-        value="<?php echo $result['ten_dang_nhap'] ?>"
-      >
-      <label>Mật khẩu hiện tại</label>
-      <input
-        type="password"
-        name="passwordcu"
-      >
-      <label>Mật khẩu mới</label>
-      <input
-        type="password"
-        name="passwordmoi"
-      >
-      <label>Xác nhận mật khẩu mới</label>
-      <input
-        type="password"
-        name="passwordmoixn"
-      >
-      <input
-        type="submit"
-        value="Đổi mật khẩu"
-      >
+      <h1 style="text-align: center;">Đổi mật khẩu quản trị viên</h1>
+
+      <div style="display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;">
+        <p class="error">
+          <?php
+          if (isset($_SESSION['toast'])) {
+            echo $_SESSION['toast'];
+            unset($_SESSION['toast']);
+          }
+          ?>
+        </p>
+
+        <div class="item">
+          <label for="ten_dang_nhap">Tên đăng nhập</label>
+          <input
+            type="text"
+            name="ten_dang_nhap"
+            disabled
+            value="<?php echo $result['ten_dang_nhap'] ?>"
+          >
+        </div>
+
+        <div class="item">
+          <label for="passwordcu">Mật khẩu hiện tại</label>
+          <input
+            type="password"
+            name="passwordcu"
+          >
+        </div>
+
+        <div class="item">
+          <label for="passwordmoi">Mật khẩu mới</label>
+          <input
+            type="password"
+            name="passwordmoi"
+          >
+        </div>
+
+        <div class="item">
+          <label for="passwordmoixn">Xác nhận mật khẩu mới</label>
+          <input
+            type="password"
+            name="passwordmoixn"
+          >
+        </div>
+
+        <button type="submit">Đổi mật khẩu</button>
+      </div>
     </form>
   </div>
 </body>

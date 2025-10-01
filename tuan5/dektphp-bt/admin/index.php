@@ -1,6 +1,5 @@
 <?php
 require_once "../connect_db.php";
-
 session_start();
 
 if (!isset($_SESSION["admin"]))
@@ -17,63 +16,67 @@ if (!isset($_SESSION["admin"]))
     content="width=device-width, initial-scale=1.0"
   >
   <title>Dashboard</title>
-  <link rel="stylesheet" href="../css/style.css">
 </head>
 
 <body>
   <?php require_once "sidenav.php" ?>
-  <div class="main">
-    <h3>DANH SÁCH SINH VIÊN</h3>
-    <div class="block">
-      <p
-        class="error"
-        id="sv_message"
-      >
-      </p>
-    </div>
-    <table id='customers'>
+  <div style="display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;">
+    <h1 style="margin: 10px 0px;">Danh sách sinh viên</h1>
+
+    <p style="<?php echo isset($_SESSION['deleteLog']) ? "margin: 0px 0px 10px 0px;" : "display: none;" ?>">
       <?php
-      $html = "<tbody>";
-      echo "<tr>
+      echo $_SESSION['deleteLog'];
+      unset($_SESSION['deleteLog']);
+      ?>
+    </p>
+
+    <div>
+      <table id='customers'>
+        <?php
+        echo "<tr>
               <th>STT</th>
               <th>MSSV</th>
-              <th>HỌ TÊN</th>
-              <th>NGÀY SINH</th>
-              <th>GIỚI TÍNH</th>
+              <th>Họ Tên</th>
+              <th>Ngày Sinh</th>
+              <th>Giới Tính</th>
               <th>CCCD</th>
               <th>SĐT</th>
-              <th>NƠI SINH</th>
-              <th>ĐỊA CHỈ</th>
-              <th colspan='2'>Action</th>
+              <th>Nơi Sinh</th>
+              <th>Địa chỉ</th>
+              <th colspan='2'></th>
             </tr>";
-      $connect = connect_db_POD();
-      $sql = "SELECT * FROM `sinh_vien`";
-      $stm = $connect->prepare($sql);
-      $stm->execute();
 
-      $result = $stm->fetchAll(PDO::FETCH_ASSOC);
+        $db = new Database();
+        $sql = "SELECT * FROM `sinh_vien`";
+        $result = $db->getAll($sql);
 
-      foreach ($result as $k => $row) {
-        echo "<tr>";
-        echo "<td>".($k + 1)."</td>";
-        echo "<td>".$row["mssv"]."</td>";
-        echo "<td>".$row["ho_ten"]."</td>";
-        echo "<td>".date("d-m-Y", strtotime($row["ngay_sinh"]))."</td>";
-        echo "<td>";
-        echo $row["gioi_tinh"] == "0" ? "Nam" : "Nữ";
-        echo "</td>";
-        echo "<td>".$row["cccd"]."</td>";
-        echo "<td>".$row["sdt"]."</td>";
-        echo "<td>".$row["noi_sinh"]."</td>";
-        echo "<td>".$row["dia_chi"]."</td>";
-        echo "<td><a href='updatesv.php?mssv=".$row['mssv']."'>Sửa</a></td>";
-        echo "<td><a href='deletesv.php?mssv=".$row['mssv']."'";
-        echo "onclick=\"return confirm('Bạn có chắc muốn xóa sinh viên ".$row['ho_ten']."(".$row['mssv'].")?')\"";
-        echo ">Xóa</a></td>";
-        echo "</tr>";
-      }
-      ?>
-    </table>
+        foreach ($result as $k => $row) {
+          echo "<tr>
+                <td>".($k + 1)."</td>
+                <td>{$row['mssv']}</td>
+                <td>{$row['ho_ten']}</td>
+                <td>".date("d-m-Y", strtotime($row['ngay_sinh']))."</td>
+                <td>".($row['gioi_tinh'] == '0' ? 'Nam' : 'Nữ')."</td>
+                <td>{$row['cccd']}</td>
+                <td>{$row['sdt']}</td>
+                <td>{$row['noi_sinh']}</td>
+                <td>{$row['dia_chi']}</td>
+                <td><a href='updatesv.php?mssv={$row['mssv']}'>Sửa</a></td>
+                <td>
+                    <a href='deletesv.php?mssv={$row['mssv']}'
+                      onclick=\"return confirm('Bạn có chắc muốn xóa sinh viên {$row['ho_ten']}({$row['mssv']})?')\">
+                      Xóa
+                    </a>
+                </td>
+            </tr>
+            ";
+        }
+        ?>
+      </table>
+    </div>
   </div>
 </body>
 
